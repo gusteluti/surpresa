@@ -137,6 +137,19 @@ svg.graf text{font-family:var(--sans);fill:var(--fg)}
 .on .fotoq{animation:sobeFoto .9s .3s cubic-bezier(.2,.8,.2,1) both}
 @keyframes sobeFoto{from{opacity:0;transform:rotate(-8deg) translateY(30px) scale(.9)}to{opacity:1;transform:rotate(-2deg)}}
 .fotoq img{width:100%;height:100%;object-fit:cover;display:block}
+.fotoq.paisagem{aspect-ratio:16/10;max-height:none}
+.fotoq.paisagem img{object-position:70% 50%}
+.foto .fraseq{font-family:var(--serif);font-size:26px;line-height:1.15;margin-top:20px}
+.galeria .pilha{position:relative;height:min(52vh,420px);margin-top:26px}
+.galeria .fotoq{position:absolute;width:58%;max-height:none;margin:0}
+.galeria .fotoq:nth-child(1){left:0;top:4%;--r:-7deg}
+.galeria .fotoq:nth-child(2){right:0;top:0;--r:5deg}
+.galeria .fotoq:nth-child(3){left:21%;top:30%;--r:-1deg}
+.galeria .fotoq{transform:rotate(var(--r))}
+.on.galeria .fotoq{animation:caiFoto .8s cubic-bezier(.2,.8,.2,1) both}
+.on.galeria .fotoq:nth-child(2){animation-delay:.25s}
+.on.galeria .fotoq:nth-child(3){animation-delay:.5s}
+@keyframes caiFoto{from{opacity:0;transform:rotate(calc(var(--r) * 3)) translateY(-40px) scale(1.1)}to{opacity:1;transform:rotate(var(--r))}}
 .fotoq .ph{font-size:46px}
 
 .final .btn{margin-top:30px;align-self:flex-start}
@@ -174,7 +187,7 @@ svg.graf text{font-family:var(--sans);fill:var(--fg)}
   *,*::before,*::after{animation:none!important;transition:none!important}
   .rv,.marco,.motivo{opacity:1!important;transform:none!important}
   .linha-anim{stroke-dashoffset:0!important}
-  .fotoq{transform:rotate(-2deg)!important}
+  .foto .fotoq{transform:rotate(-2deg)!important}
 }
 </style>
 </head>
@@ -425,7 +438,8 @@ function grafApelidos(){
 const T = {
   capa: s => `${kick(s, 0)}<h2 class="titulo rv" ${d(1)}>${fill(s.titulo).replace('&amp;', '<span class="amp">&amp;</span>')}</h2>${txt(s, 2)}<div class="dica-toque">toque pra avançar →</div>`,
   texto: s => `${kick(s)}${tit(s)}${txt(s)}${s.nota ? `<p class="nota rv" ${d(3)}>${fill(s.nota)}</p>` : ''}${s.emoji ? `<div class="rv" ${d(3)}><span class="emoji">${s.emoji}</span></div>` : ''}`,
-  foto: s => `${kick(s)}${tit(s)}<div class="fotoq" data-foto="${esc(s.foto)}"><span class="ph">📸</span><span>foto chegando…</span></div>${txt(s, 3)}`,
+  foto: s => `${kick(s)}${tit(s)}<div class="fotoq${s.formato === 'paisagem' ? ' paisagem' : ''}" data-foto="${esc(s.foto)}"><span class="ph">📸</span><span>foto chegando…</span></div>${s.frase ? `<p class="fraseq rv" ${d(3)}>“${fill(s.frase)}”</p>` : ''}${txt(s, 4)}`,
+  galeria: s => `${kick(s)}${tit(s)}<div class="pilha">${s.fotos.map(f => `<div class="fotoq" data-foto="${esc(f)}"><span class="ph">📸</span></div>`).join('')}</div>${txt(s, 3)}`,
   numero: s => `${kick(s)}<div class="grande rv" ${d(1)} data-n="${val(s.valor)}">0</div><div class="sufixo rv" ${d(2)}>${fill(s.sufixo)}</div>${txt(s, 3)}`,
   versus: s => `${tit(s, 0)}<div class="vs">${s.linhas.map((l, i) => {
       const v = l.chave === 'msgs' ? { ela: S.ela, eu: S.eu } : S[l.chave];
@@ -480,14 +494,17 @@ const ENTRA = {
       el.appendChild(c);
     }, 260);
   },
-  async foto(el){
-    const box = $('.fotoq', el);
+  foto(el){ carregaFotos(el); },
+  galeria(el){ carregaFotos(el); },
+};
+function carregaFotos(el){
+  el.querySelectorAll('.fotoq[data-foto]').forEach(async box => {
     try {
       const u = await foto(box.dataset.foto);
       if (u && box.isConnected) box.innerHTML = `<img src="${u}" alt="">`;
     } catch {}
-  },
-};
+  });
+}
 
 let atual = 0;
 function render(i){
@@ -501,8 +518,8 @@ function render(i){
   document.querySelectorAll('#barras i').forEach((b, k) => b.classList.toggle('ok', k <= i));
   requestAnimationFrame(() => requestAnimationFrame(() => el.classList.add('on')));
   if (ENTRA[s.tipo]) ENTRA[s.tipo](el);
-  const prox = C.slides[i + 1];
-  if (prox && prox.foto) foto(prox.foto).catch(() => {}); // pré-carrega
+  const prox = C.slides[i + 1]; // pré-carrega as fotos do próximo slide
+  if (prox) [prox.foto, ...(prox.fotos || [])].filter(Boolean).forEach(f => foto(f).catch(() => {}));
 }
 function vai(delta){
   const n = atual + delta;
