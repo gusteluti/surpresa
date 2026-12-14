@@ -559,23 +559,34 @@ document.addEventListener('keydown', e => {
 });
 
 /* ---------------- motivos ---------------- */
-let mi = 0, obs = null, visto = 0;
+let mi = 0, obs = null, pedido = false;
+// O contador mostra o último motivo que já entrou de verdade na tela.
+function atualizaContador(){
+  pedido = false;
+  const m = $('#motivos');
+  const limite = m.scrollTop + m.clientHeight - 40; // offsetTop ignora a animação de entrada
+  let n = 0;
+  for (const c of $('#lista').children) {
+    if (c.offsetTop < limite) n = +c.dataset.n; else break;
+  }
+  $('#contador').textContent = `nº ${n} de ∞`;
+}
+$('#motivos').addEventListener('scroll', () => {
+  if (!pedido) { pedido = true; requestAnimationFrame(atualizaContador); }
+}, { passive:true });
 function abreMotivos(){
   mostra('motivos'); cor('noite');
   if (!obs) {
     obs = new IntersectionObserver(es => es.forEach(en => {
       if (!en.isIntersecting) return;
       if (en.target.id === 'sentinela') maisMotivos();
-      else {
-        en.target.classList.add('vis'); obs.unobserve(en.target);
-        visto = Math.max(visto, +en.target.dataset.n);
-        $('#contador').textContent = `nº ${visto} de ∞`;
-      }
+      else { en.target.classList.add('vis'); obs.unobserve(en.target); }
     }), { root:$('#motivos'), rootMargin:'0px 0px 160px 0px' });
     maisMotivos();
     obs.observe($('#sentinela'));
   }
   $('#motivos').scrollTop = 0;
+  requestAnimationFrame(atualizaContador);
 }
 function maisMotivos(){
   const lista = $('#lista'), M = C.motivos;
@@ -588,6 +599,7 @@ function maisMotivos(){
     lista.appendChild(card);
     obs.observe(card);
   }
+  requestAnimationFrame(atualizaContador);
 }
 $('#rever').addEventListener('click', () => { mostra('stories'); render(0); });
 
